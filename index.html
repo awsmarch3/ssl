@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSL Configuration Guide for EC2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+        
+        .section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section h2 {
+            color: #2c3e50;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .section h3 {
+            color: #34495e;
+            font-size: 1.4em;
+            margin: 25px 0 15px 0;
+        }
+        
+        .method-card {
+            background: #f8f9fa;
+            border-left: 5px solid #3498db;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .method-card h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .code-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .command {
+            background: #34495e;
+            color: #2ecc71;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            display: block;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        .comparison-table th {
+            background: #3498db;
+            color: white;
+        }
+        
+        .comparison-table tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+        
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+        
+        .step-list li {
+            counter-increment: step-counter;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .step-list li::before {
+            content: counter(step-counter);
+            background: #3498db;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-block;
+            text-align: center;
+            line-height: 25px;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        
+        .toc {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .toc h3 {
+            margin-bottom: 15px;
+        }
+        
+        .toc ul {
+            list-style: none;
+        }
+        
+        .toc li {
+            margin: 8px 0;
+        }
+        
+        .toc a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 SSL Configuration Guide for EC2</h1>
+            <p>Complete guide for securing your EC2 instance with SSL certificates</p>
+        </div>
+
+        <div class="section">
+            <div class="toc">
+                <h3>📋 Table of Contents</h3>
+                <ul>
+                    <li><a href="#overview">Overview</a></li>
+                    <li><a href="#certbot-vs-letsencrypt">Certbot vs Let's Encrypt</a></li>
+                    <li><a href="#method1">Method 1: Certbot with Let's Encrypt</a></li>
+                    <li><a href="#method2">Method 2: AWS Certificate Manager (ACM)</a></li>
+                    <li><a href="#method3">Method 3: Manual Certificate Installation</a></li>
+                    <li><a href="#nginx-config">Nginx Configuration</a></li>
+                    <li><a href="#renewal">Certificate Renewal</a></li>
+                    <li><a href="#troubleshooting">Troubleshooting</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="overview">
+            <h2>🔍 Overview</h2>
+            <p>This guide covers three main methods for configuring SSL certificates on your EC2 instance:</p>
+            <ul>
+                <li><strong>Certbot with Let's Encrypt:</strong> Free, automated SSL certificates</li>
+                <li><strong>AWS Certificate Manager (ACM):</strong> Managed certificates by AWS</li>
+                <li><strong>Manual Installation:</strong> Using certificates from your domain provider</li>
+            </ul>
+            
+            <div class="info">
+                <strong>Prerequisites:</strong>
+                <ul>
+                    <li>EC2 instance running Ubuntu/Amazon Linux</li>
+                    <li>Domain name pointing to your EC2 instance</li>
+                    <li>Nginx or Apache web server installed</li>
+                    <li>Security groups allowing HTTP (80) and HTTPS (443)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="certbot-vs-letsencrypt">
+            <h2>🔀 Certbot vs Let's Encrypt: Understanding the Difference</h2>
+            
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Let's Encrypt</th>
+                        <th>Certbot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>What it is</strong></td>
+                        <td>Certificate Authority (CA) that issues free SSL certificates</td>
+                        <td>Client software that automates certificate issuance and renewal</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Purpose</strong></td>
+                        <td>Issues the actual SSL certificates</td>
+                        <td>Tool to obtain and manage certificates from Let's Encrypt</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cost</strong></td>
+                        <td>Free</td>
+                        <td>Free</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Validity</strong></td>
+                        <td>90 days</td>
+                        <td>90 days (Let's Encrypt certificates)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Automation</strong></td>
+                        <td>Manual or via clients</td>
+                        <td>Fully automated</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="info">
+                <strong>Key Point:</strong> Let's Encrypt is the certificate authority, while Certbot is the tool that helps you get certificates from Let's Encrypt automatically.
+            </div>
+        </div>
+
+        <div class="section" id="method1">
+            <h2>🚀 Method 1: Certbot with Let's Encrypt (Recommended)</h2>
+            
+            <div class="method-card">
+                <h4>Step-by-Step Installation</h4>
+                <ol class="step-list">
+                    <li><strong>Update your system:</strong>
+                        <div class="command">sudo apt update && sudo apt upgrade -y</div>
+                    </li>
+                    <li><strong>Install Certbot:</strong>
+                        <div class="command">sudo apt install certbot python3-certbot-nginx -y</div>
+                    </li>
+                    <li><strong>Obtain SSL certificate:</strong>
+                        <div class="command">sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com</div>
+                    </li>
+                    <li><strong>Test automatic renewal:</strong>
+                        <div class="command">sudo certbot renew --dry-run</div>
+                    </li>
+                </ol>
+            </div>
+
+            <h3>🔧 Alternative Installation Methods</h3>
+            
+            <div class="method-card">
+                <h4>Using Snap (Ubuntu 18.04+)</h4>
+                <div class="command">sudo snap install --classic certbot</div>
+                <div class="command">sudo ln -s /snap/bin/certbot /usr/bin/certbot</div>
+            </div>
+
+            <div class="method-card">
+                <h4>Using Certbot Standalone (if Nginx not installed)</h4>
+                <div class="command">sudo certbot certonly --standalone -d yourdomain.com</div>
+            </div>
+
+            <div class="warning">
+                <strong>Important:</strong> Make sure your domain is pointing to your EC2 instance's public IP before running Certbot. You can check this with:
+                <div class="command">nslookup yourdomain.com</div>
+            </div>
+        </div>
+
+        <div class="section" id="method2">
+            <h2>☁️ Method 2: AWS Certificate Manager (ACM)</h2>
+            
+            <div class="info">
+                <strong>Advantages of ACM:</strong>
+                <ul>
+                    <li>Free when used with AWS services</li>
+                    <li>Automatic renewal</li>
+                    <li>Integration with Route 53 and CloudFront</li>
+                    <li>No server configuration needed</li>
+                </ul>
+            </div>
+
+            <h3>📋 ACM Setup Steps</h3>
+            <ol class="step-list">
+                <li><strong>Request a certificate in ACM:</strong>
+                    <ul>
+                        <li>Go to AWS Console → Certificate Manager</li>
+                        <li>Click "Request a certificate"</li>
+                        <li>Enter your domain name (e.g., yourdomain.com)</li>
+                        <li>Add additional domains if needed (e.g., *.yourdomain.com)</li>
+                        <li>Choose DNS validation (recommended)</li>
+                    </ul>
+                </li>
+                <li><strong>Validate the certificate:</strong>
+                    <ul>
+                        <li>If using DNS validation, add the CNAME record to your Hostinger DNS</li>
+                        <li>Wait for validation to complete (usually 5-30 minutes)</li>
+                    </ul>
+                </li>
+                <li><strong>Use with Application Load Balancer (Recommended):</strong>
+                    <ul>
+                        <li>Create an Application Load Balancer</li>
+                        <li>Attach your ACM certificate</li>
+                        <li>Point your domain to the ALB</li>
+                    </ul>
+                </li>
+            </ol>
+
+            <h3>🌐 Route 53 Integration</h3>
+            <div class="method-card">
+                <h4>If using Route 53 for DNS:</h4>
+                <ol>
+                    <li>Transfer your domain to Route 53 or create a hosted zone</li>
+                    <li>Create an A record pointing to your EC2 instance</li>
+                    <li>Request ACM certificate with Route 53 validation</li>
+                    <li>ACM will automatically create validation records</li>
+                </ol>
+            </div>
+
+            <div class="warning">
+                <strong>Note:</strong> ACM certificates can only be used with AWS services (ALB, CloudFront, API Gateway). They cannot be downloaded and installed directly on EC2 instances.
+            </div>
+        </div>
+
+        <div class="section" id="method3">
+            <h2>📁 Method 3: Manual Certificate Installation</h2>
+            
+            <div class="method-card">
+                <h4>Using Hostinger SSL Certificate</h4>
+                <p>If you have an SSL certificate from Hostinger:</p>
+                <ol>
+                    <li>Download your certificate files from Hostinger</li>
+                    <li>Upload them to your EC2 instance</li>
+                    <li>Configure Nginx to use the certificates</li>
+                </ol>
+            </div>
+
+            <h3>📂 Certificate File Locations</h3>
+            <div class="code-block">
+# Standard locations for SSL certificates:
+/etc/ssl/certs/yourdomain.com.crt    # Certificate file
+/etc/ssl/private/yourdomain.com.key  # Private key file
+/etc/ssl/certs/ca_bundle.crt         # CA bundle (if provided)
+            </div>
+        </div>
+
+        <div class="section" id="nginx-config">
+            <h2>⚙️ Nginx Configuration</h2>
+            
+            <h3>🔧 Basic SSL Configuration</h3>
+            <div class="code-block">
+server {
+    listen 80;
+    server_name yourdomain.com www.yourdomain.com;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name yourdomain.com www.yourdomain.com;
+    
+    # SSL Configuration
+    ssl_certificate /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
+    
+    # SSL Security Settings
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+    
+    # Security Headers
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    
+    # Document Root
+    root /var/www/html;
+    index index.html index.htm;
+    
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+            </div>
+
+            <h3>🔄 Test and Reload Nginx</h3>
+            <div class="command">sudo nginx -t</div>
+            <div class="command">sudo systemctl reload nginx</div>
+        </div>
+
+        <div class="section" id="renewal">
+            <h2>🔄 Certificate Renewal</h2>
+            
+            <h3>📅 Automatic Renewal with Certbot</h3>
+            <div class="method-card">
+                <h4>Certbot automatically creates a cron job:</h4>
+                <div class="command">sudo crontab -l</div>
+                <p>You should see something like:</p>
+                <div class="code-block">
+0 12 * * * /usr/bin/certbot renew --quiet
+                </div>
+            </div>
+
+            <h3>🔧 Manual Renewal</h3>
+            <div class="command">sudo certbot renew</div>
+
+            <h3>📊 Check Certificate Status</h3>
+            <div class="command">sudo certbot certificates</div>
+
+            <div class="success">
+                <strong>Pro Tip:</strong> Let's Encrypt certificates are valid for 90 days. Certbot automatically renews them when they're within 30 days of expiration.
+            </div>
+        </div>
+
+        <div class="section" id="troubleshooting">
+            <h2>🔧 Troubleshooting</h2>
+            
+            <h3>🚨 Common Issues and Solutions</h3>
+            
+            <div class="method-card">
+                <h4>Issue: Domain validation fails</h4>
+                <p><strong>Solution:</strong></p>
+                <ul>
+                    <li>Ensure your domain points to the correct IP address</li>
+                    <li>Check if port 80 is open in security groups</li>
+                    <li>Verify Nginx is running: <code>sudo systemctl status nginx</code></li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h4>Issue: Certificate not found</h4>
+                <p><strong>Solution:</strong></p>
+                <ul>
+                    <li>Check certificate location: <code>sudo ls -la /etc/letsencrypt/live/</code></li>
+                    <li>Verify Nginx configuration: <code>sudo nginx -t</code></li>
+                    <li>Check file permissions</li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h4>Issue: Mixed content warnings</h4>
+                <p><strong>Solution:</strong></p>
+                <ul>
+                    <li>Ensure all resources (images, CSS, JS) use HTTPS</li>
+                    <li>Add Content Security Policy headers</li>
+                    <li>Use relative URLs where possible</li>
+                </ul>
+            </div>
+
+            <h3>🔍 Useful Commands</h3>
+            <div class="code-block">
+# Check SSL certificate details
+openssl x509 -in /etc/letsencrypt/live/yourdomain.com/cert.pem -text -noout
+
+# Test SSL connection
+openssl s_client -connect yourdomain.com:443 -servername yourdomain.com
+
+# Check certificate expiration
+echo | openssl s_client -servername yourdomain.com -connect yourdomain.com:443 2>/dev/null | openssl x509 -noout -dates
+
+# View Nginx error logs
+sudo tail -f /var/log/nginx/error.log
+
+# Check Certbot logs
+sudo journalctl -u certbot.timer
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📚 Additional Resources</h2>
+            <ul>
+                <li><a href="https://certbot.eff.org/" target="_blank">Official Certbot Documentation</a></li>
+                <li><a href="https://letsencrypt.org/docs/" target="_blank">Let's Encrypt Documentation</a></li>
+                <li><a href="https://docs.aws.amazon.com/acm/" target="_blank">AWS Certificate Manager Documentation</a></li>
+                <li><a href="https://nginx.org/en/docs/" target="_blank">Nginx Documentation</a></li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2>✅ Summary</h2>
+            <div class="success">
+                <p><strong>Recommended Approach:</strong></p>
+                <ol>
+                    <li><strong>For simple setups:</strong> Use Certbot with Let's Encrypt (Method 1)</li>
+                    <li><strong>For AWS-native applications:</strong> Use ACM with Application Load Balancer (Method 2)</li>
+                    <li><strong>For existing certificates:</strong> Manual installation (Method 3)</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
